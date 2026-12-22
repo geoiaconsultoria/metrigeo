@@ -1,0 +1,45 @@
+// Prueba entera contra un n8n con mi-metrigeo/prueba.json activo (con YouTube) y pruebas/redes-falsas.mjs encendido.
+import { readFileSync } from 'node:fs';
+const K = JSON.parse(readFileSync(new URL('../mi-metrigeo/claves.json', import.meta.url))), W = `http://127.0.0.1:${process.env.N8N || 5699}/webhook/`, F = `http://127.0.0.1:${process.env.META || 5698}/`, YO = '900000000000001';
+const w = ms => new Promise(r => setTimeout(r, ms)), J = (u, b) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+const api = async (accion, x = {}, k = K.panel) => (await J(W + 'metrigeo-api', { k, accion, ...x })).json(), poner = o => J(F + '_poner', o), ver = async () => (await (await fetch(F + '_ver')).json()).llamadas;
+let mal = 0; const ok = (c, t, d = '') => { if (!c) mal++; console.log((c ? '  bien  ' : '  MAL   ') + t + (c ? '' : ' → ' + JSON.stringify(d)?.slice(0, 500))); };
+const est = async id => (await api('estado')).posts.find(p => p.id === id), hasta = async (f, s = 75) => { for (let i = 0; i < s; i++) { const x = await f(); if (x) return x; await w(1000); } return null; };
+const cuantas = (l, f) => l.filter(f).length, sube = async (nom, tam) => { const f = new FormData(); f.append('k', K.subida); f.append('archivo', new Blob([new Uint8Array(tam)]), nom); return (await fetch(F + 'web/subir.php', { method: 'POST', body: f })).json(); };
+
+ok((await (await fetch(W + 'metrigeo?k=mala')).text()).includes('no válido'), 'panel cerrado sin la clave');
+ok((await (await fetch(W + 'metrigeo?k=' + K.panel)).text()).includes('Metri<b>GEO'), 'panel abierto con la clave');
+ok((await api('estado', {}, 'mala')).ok === false, 'API cerrada sin la clave');
+let r = await api('estado'); ok(r.ok && !r.posts.length, 'recién instalado: vacío', r);
+r = await api('igClave', { t: 'IGAA' + 'x'.repeat(40) }); ok(r.ok && r.cuenta.id === YO, 'conectar Instagram pegando su clave', r);
+r = await api('estado'); ok(r.cuentas.some(c => c.id === YO) && !JSON.stringify(r).includes('IGAAxx'), 'la cuenta sale y su clave no', r.cuentas); ok(r.historial.length === 1, 'pinta en el calendario lo ya publicado');
+ok((await api('comprobar', { cuenta: YO })).cupo?.config.quota_total === 50, 'comprueba que puede publicar');
+r = await api('liApp', { clave: 'cliente12345', secreto: 'secreto123' }); r = await api('liConectar'); const st = new URL(r.url).searchParams.get('state');
+ok((await (await fetch(W + 'metrigeo-linkedin?code=x&state=malo')).text()).includes('caducado'), 'LinkedIn: una vuelta falsa no entra');
+ok((await (await fetch(W + 'metrigeo-linkedin?code=x&state=' + st)).text()).includes('LinkedIn conectado'), 'LinkedIn conectado');
+r = await hasta(async () => { const x = await api('estado'); return x.cuentas.some(c => c.red === 'youtube') && x; }); ok(r, 'YouTube: reconoce el canal solo');
+const v = await sube('v.mp4', 3000), po = await sube('p.jpg', 500); ok(v.ok && po.ok, 'sube el vídeo y la portada');
+const todos = [{ red: 'instagram', cuenta: YO }, { red: 'youtube', cuenta: 'yt' }, { red: 'linkedin', cuenta: 'persona1' }];
+const post = x => ({ tipo: 'reel', video: v, portada: po, texto: 'Hola #prueba', comentario: 'primero', cuando: Date.now(), ia: true, feed: true, yt: { titulo: 'Título', privacidad: 'public' }, destinos: todos, ...x });
+ok((await api('guardar', { post: post({ yt: { titulo: '' } }) })).ok === false, 'sin título de YouTube avisa');
+const fut = (await api('guardar', { post: post({ cuando: Date.now() + 864e5 }) })).post, bor = (await api('guardar', { post: post({ borrador: true, destinos: [] }) })).post;
+// 12 publicaciones guardadas a la vez, con el reloj en marcha
+const doce = await Promise.all([...Array(12)].map((_, i) => api('guardar', { post: post({ id: 'z' + i, cuando: Date.now() + 9e7 }) }))); r = await api('estado');
+ok(doce.every(x => x.ok) && r.posts.filter(p => p.id[0] === 'z').length === 12, '12 guardadas a la vez: no se pierde ninguna', r.posts.length);
+const A = (await api('guardar', { post: post() })).post; let p = await hasta(async () => { const x = await est(A.id); return x.destinos.every(d => ['publicado', 'error'].includes(d.estado)) && x; }, 90);
+ok(p?.destinos.every(d => d.estado === 'publicado' && d.enlace), 'publica en Instagram, YouTube y LinkedIn', p || await est(A.id));
+let l = await ver(); const ig = l.find(x => x.m === 'POST' && x.p.endsWith('/media'));
+ok(ig?.q.media_type === 'REELS' && ig.q.is_ai_generated === 'true' && ig.q.cover_url === po.url && ig.q.caption === 'Hola #prueba', 'Instagram: texto, portada y etiqueta de IA', ig);
+ok(cuantas(l, x => x.p.endsWith('/media_publish')) === 1 && l.some(x => x.p.endsWith('/comments') && x.q.message === 'primero'), 'una sola vez y con el primer comentario');
+ok(l.some(x => x.p === '/yt/sube' && x.tam === 3000) && l.some(x => x.p.includes('thumbnails') && x.tam === 500), 'YouTube: vídeo entero y miniatura', l.filter(x => x.p.startsWith('/yt')).slice(-6));
+const tr = l.filter(x => /li-sube\/[12]/.test(x.p)); ok(tr.length === 2 && tr.every(x => x.tam === 1500) && cuantas(l, x => x.p === '/li/rest/posts') === 1, 'LinkedIn: dos trozos completos y una publicación', tr);
+ok((await est(fut.id)).destinos.every(d => d.estado === 'pendiente') && (await est(bor.id)).borrador, 'lo de mañana y el borrador no salen');
+ok((await api('guardar', { post: { ...A, texto: 'x' } })).ok === false, 'lo ya publicado no se puede cambiar');
+await poner({ falla: '/media', veces: 1 }); const B = (await api('guardar', { post: post({ destinos: [todos[0]] }) })).post;
+p = await hasta(async () => { const x = await est(B.id); return x.destinos[0].siguiente && x; }, 30); ok(p, 'si Instagram dice «demasiadas peticiones», lo aparta para reintentar', await est(B.id));
+await poner({ estadoIG: 'ERROR' }); const C = (await api('guardar', { post: post({ destinos: [todos[0]] }) })).post; p = await hasta(async () => { const x = await est(C.id); return x.destinos[0].estado === 'error' && x; }, 40); ok(p?.destinos[0].error.includes('no pudo procesar'), 'si falla de verdad, lo dice', p);
+await poner({ estadoIG: 'FINISHED' }); await api('reintentar', { id: C.id }); p = await hasta(async () => { const x = await est(C.id); return x.destinos[0].estado === 'publicado' && x; }, 40); ok(p, 'y al reintentar sale');
+const H = (await api('guardar', { post: { tipo: 'historia', video: po, cuando: Date.now(), destinos: [todos[0]] } })).post; p = await hasta(async () => { const x = await est(H.id); return x.destinos[0].estado === 'publicado' && x; }, 40); ok(p && (await ver()).some(x => x.q.media_type === 'STORIES' && x.q.image_url), 'historia con foto');
+r = await api('analitica'); ok(r.piezas.some(x => x.red === 'instagram' && x.m.vistas === 555) && r.piezas.some(x => x.red === 'youtube' && x.m.vistas === 321), 'números de Instagram y YouTube', r);
+await api('borrar', { id: fut.id }); ok(!(await est(fut.id)), 'borrar'); await api('igQuitar', { cuenta: YO }); ok(!(await api('estado')).cuentas.some(c => c.id === YO), 'desconectar Instagram');
+console.log(mal ? `\n${mal} fallos` : '\nTodo bien');

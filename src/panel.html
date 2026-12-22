@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MetriGEO</title>
+<style>
+:root{--navy:#1B2440;--navy2:#141b31;--navy3:#26314f;--oro:#E3BC66;--crema:#F4EEE2;--fondo:#f6f4ef;--linea:#e6e1d6;--texto:#1d2235;--gris:#7c8296;--ok:#2f9e63;--mal:#d0494f;--azul:#3d6fe0}
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--fondo);color:var(--texto);display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer}
+.top{background:var(--navy);color:var(--crema);display:flex;align-items:center;gap:8px;padding:0 22px;height:64px;border-bottom:3px solid var(--oro);flex:none}
+.logo{font-weight:800;font-size:19px;letter-spacing:.3px;margin-right:22px}.logo b{color:var(--oro)}
+.top nav{display:flex;gap:4px}.top nav button{background:none;border:0;color:#c9cdd9;padding:10px 16px;border-radius:9px;display:flex;align-items:center;gap:8px;font-weight:600}
+.top nav button.on{background:rgba(255,255,255,.1);color:#fff}.top nav svg{width:18px;height:18px}
+.top .topder{margin-left:auto;display:flex;align-items:center;gap:10px}
+.marca{display:flex;align-items:center;gap:8px;font-weight:600}.marca img{width:30px;height:30px;border-radius:50%}
+.subtabs{display:flex;gap:26px;padding:0 32px;border-bottom:1px solid var(--linea);background:#fff;flex:none}
+.subtabs button{background:none;border:0;padding:16px 2px;color:var(--gris);font-size:15px;border-bottom:3px solid transparent}
+.subtabs button.on{color:var(--texto);font-weight:600;border-color:var(--navy)}
+.subtabs .reloj{margin-left:auto;align-self:center;color:var(--gris);font-size:13px}
+main{flex:1;overflow:auto;padding:20px 32px 30px}
+.barra{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.caja{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:9px 14px;display:flex;align-items:center;gap:8px}
+.caja input{border:0;outline:0;font:inherit;width:240px;background:none}
+.bt{background:#fff;border:1px solid var(--linea);border-radius:10px;padding:9px 14px;color:var(--texto)}
+.bt:hover{border-color:#c9c2b2}.bt.ic{padding:9px 12px}
+.rango{background:#fff;border:1px solid var(--linea);border-radius:10px;display:flex;align-items:center}
+.rango button{background:none;border:0;padding:9px 12px;font-size:16px}.rango span{padding:0 14px;font-weight:600;border-left:1px solid var(--linea);border-right:1px solid var(--linea);line-height:38px}
+.crear{margin-left:auto;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:11px 20px;font-weight:700;display:flex;gap:8px;align-items:center}
+.crear:hover{background:#26325a}
+.crear:disabled{opacity:.4;cursor:not-allowed}
+.leyenda{display:flex;gap:14px;color:var(--gris);font-size:12px;align-items:center}.leyenda i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.cal{background:#fff;border:1px solid var(--linea);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;height:calc(100vh - 250px);min-height:420px}
+.cab{display:grid;grid-template-columns:58px repeat(7,1fr);border-bottom:1px solid var(--linea);flex:none;padding-right:8px}
+.cab div{text-align:center;padding:11px 4px;font-weight:600;font-size:14px}
+.cab .hoy{background:var(--navy);color:#fff;border-radius:10px 10px 0 0}
+.cab .finde{background:#f1eee7}
+.cuerpo{overflow-y:scroll;flex:1;position:relative}
+.rej{display:grid;grid-template-columns:58px repeat(7,1fr);position:relative}
+.hora{height:64px;border-bottom:1px solid #f0ece3;font-size:12px;color:var(--gris);text-align:right;padding:4px 8px 0 0}
+.celda{height:64px;border-bottom:1px solid #f0ece3;border-left:1px solid #f0ece3;position:relative;padding:2px 3px;display:flex;gap:3px}
+.celda:hover{background:#fbf8f1}.celda.pasado{background:repeating-linear-gradient(135deg,#fafaf8,#fafaf8 6px,#f5f3ee 6px,#f5f3ee 12px)}
+.celda .mas{position:absolute;right:4px;bottom:3px;opacity:0;background:var(--navy);color:#fff;border:0;border-radius:6px;width:22px;height:22px;line-height:20px;font-weight:700;z-index:3}
+.celda:hover .mas{opacity:1}
+.colhoy{background:rgba(227,188,102,.07)}
+.ahora{position:absolute;left:58px;right:0;height:2px;background:var(--mal);z-index:5;pointer-events:none}.ahora:before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--mal)}
+.tj{flex:1;min-width:0;background:#fff;border:1px solid var(--linea);border-left:4px solid var(--gris);border-radius:8px;padding:4px 5px;font-size:11px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden;z-index:2;height:60px}
+.tj:hover{box-shadow:0 4px 14px rgba(0,0,0,.16);z-index:4}
+.tj.programada{border-left-color:var(--azul)}.tj.publicada{border-left-color:var(--ok)}.tj.error{border-left-color:var(--mal)}.tj.subiendo{border-left-color:var(--oro)}.tj.fuera{border-left-color:#b8b3a6}
+.tj .f{display:flex;align-items:center;gap:3px;font-weight:700;font-size:11px}.tj .f .h{margin-left:auto}
+.tj .t{color:#4b5064;line-height:1.25;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tj .m{width:20px;height:28px;border-radius:4px;object-fit:cover;background:#ddd;float:right;margin:2px 0 0 3px}
+.ico{width:16px;height:16px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:800;flex:none}
+.ico.instagram{background:linear-gradient(45deg,#f9a825,#e1306c,#833ab4)}.ico.youtube{background:#ff0000}.ico.facebook{background:#1877f2}.ico.linkedin{background:#0a66c2}
+.ico svg{width:11px;height:11px;fill:#fff}
+.lista .dia{margin:20px 0 8px;font-size:12px;font-weight:700;color:var(--gris);text-transform:uppercase;letter-spacing:.06em}
+.fila{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:54px 64px 1fr auto;gap:14px;align-items:center;margin-bottom:8px}
+.fila img,.fila video{width:54px;height:96px;object-fit:cover;border-radius:8px;background:#ddd}
+.fila .hh{font-size:18px;font-weight:800}.fila .tx{color:#4b5064;white-space:pre-wrap;max-height:4.4em;overflow:hidden}
+.est{display:inline-flex;align-items:center;gap:5px;font-size:12px;border-radius:20px;padding:2px 10px;margin:6px 6px 0 0;background:#f1eee7}
+.est a{color:var(--navy);font-weight:600}
+.err{color:var(--mal);font-size:12px;margin-top:5px}
+.acc{display:flex;flex-direction:column;gap:6px}
+.vacio{text-align:center;color:var(--gris);padding:60px 0}
+.tcuenta{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:16px;display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.tcuenta img{width:42px;height:42px;border-radius:50%}.tcuenta .ico{width:42px;height:42px;border-radius:50%}.tcuenta .ico svg{width:20px;height:20px}
+.tcuenta .sub{color:var(--gris);font-size:13px}.tcuenta button{margin-left:auto}
+.log div{padding:7px 0;border-bottom:1px solid var(--linea);color:var(--gris);font-size:13px}.log b{color:var(--texto)}
+.velo{position:fixed;inset:0;background:rgba(20,27,49,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:24px}
+.modal{background:#fff;border-radius:18px;width:min(1260px,100%);height:min(860px,100%);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.mcab{display:flex;align-items:center;gap:14px;padding:18px 26px;border-bottom:1px solid var(--linea)}
+.mcab h2{margin:0;font-size:21px}.mcab .x{margin-left:auto;background:none;border:0;font-size:28px;color:var(--gris)}
+.mcuerpo{flex:1;display:grid;grid-template-columns:1fr 430px;min-height:0}
+.izq{padding:18px 26px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.der{background:#faf8f4;border-left:1px solid var(--linea);padding:18px;overflow:auto}
+.redes{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.rd{position:relative;width:46px;height:46px;border-radius:50%;border:2px solid transparent;padding:2px;background:none;opacity:.35;filter:grayscale(1)}
+.rd.on{opacity:1;filter:none;border-color:var(--oro)}.rd.no{cursor:not-allowed}
+.rd img{width:38px;height:38px;border-radius:50%;object-fit:cover;display:block}.rd>.ico:not(.solo){position:absolute;right:-3px;bottom:-3px;border:2px solid #fff;border-radius:50%;width:18px;height:18px}
+.rd .solo{width:38px;height:38px;border-radius:50%}.rd .solo svg{width:18px;height:18px}
+.rd[title]:hover:after{content:attr(title);position:absolute;top:50px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:11px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:5}
+.editor{border:1px solid var(--linea);border-radius:12px;display:flex;flex-direction:column}
+.editor textarea{border:0;outline:0;resize:vertical;padding:14px 16px;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:170px}
+.medios{display:flex;gap:10px;padding:0 16px 12px;flex-wrap:wrap}
+.medio{position:relative;width:96px;height:150px;border-radius:10px;overflow:hidden;background:#111}
+.medio video,.medio img{width:100%;height:100%;object-fit:cover}.medio .q{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.6);color:#fff;border:0;border-radius:50%;width:22px;height:22px}
+.medio .et{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:3px 6px}
+.subir{width:96px;height:150px;border:2px dashed #d6cfbf;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--gris);font-size:12px;text-align:center;cursor:pointer;background:#fdfcf9;padding:6px}
+.subir:hover{border-color:var(--oro);color:var(--texto)}.subir b{color:var(--texto)}
+.barra2{display:flex;align-items:center;gap:6px;border-top:1px solid var(--linea);padding:8px 12px;color:var(--gris)}
+.barra2 .n{margin-left:auto;font-size:12px}
+.prog{height:5px;background:#eee;border-radius:3px;overflow:hidden;margin:0 16px 10px}.prog i{display:block;height:100%;width:0;background:var(--oro);transition:width .2s}
+details.cfg{border:1px solid var(--linea);border-radius:12px;background:#fff}
+details.cfg summary{list-style:none;padding:13px 16px;display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+details.cfg summary::-webkit-details-marker{display:none}details.cfg summary:after{content:'▾';margin-left:auto;color:var(--gris)}
+details.cfg[open] summary:after{content:'▴'}
+details.cfg .dentro{padding:0 16px 14px}
+label.l{display:block;font-size:13px;color:var(--gris);margin:10px 0 4px}
+.dentro input[type=text],.dentro select,.dentro textarea{width:100%;border:1px solid var(--linea);border-radius:9px;padding:9px 11px;font:inherit;background:#fff}
+.dentro textarea{min-height:64px;resize:vertical}
+.chk{display:flex;align-items:center;gap:9px;margin-top:8px;cursor:pointer}.chk input{width:17px;height:17px;accent-color:var(--navy)}
+.nota{font-size:12px;color:var(--gris);margin-top:6px}
+.mpie{display:flex;align-items:center;gap:10px;padding:14px 26px;border-top:1px solid var(--linea)}
+.mpie .fecha{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid var(--linea);border-radius:10px;padding:6px 10px}
+.mpie .fecha input{border:0;outline:0;font:inherit;font-weight:600}
+.split{display:flex;position:relative}.split .principal{background:var(--navy);color:#fff;border:0;border-radius:10px 0 0 10px;padding:11px 22px;font-weight:700}
+.split .flecha{background:#2c3863;color:#fff;border:0;border-radius:0 10px 10px 0;padding:0 12px}
+.split .principal:disabled{opacity:.5}
+.menu{position:absolute;bottom:50px;right:0;background:#fff;border:1px solid var(--linea);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.15);min-width:200px;overflow:hidden}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:11px 14px}.menu button:hover{background:#f6f3ec}
+.vtabs{display:flex;background:#efebe2;border-radius:10px;padding:4px;margin-bottom:14px}
+.vtabs button{flex:1;background:none;border:0;padding:8px;border-radius:8px;color:var(--gris)}.vtabs button.on{background:#fff;color:var(--texto);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.vred{display:flex;gap:8px;margin-bottom:14px}.vred button{border:0;background:none;padding:0;opacity:.4}.vred button.on{opacity:1}
+.vred .ico{width:34px;height:34px;border-radius:50%}.vred .ico svg{width:17px;height:17px}
+.movil{width:280px;margin:0 auto;aspect-ratio:9/16;background:#000;border-radius:26px;position:relative;overflow:hidden;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.movil video{width:100%;height:100%;object-fit:cover}
+.movil .vacioV{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#aaa}
+.movil .lado{position:absolute;right:10px;bottom:90px;display:flex;flex-direction:column;gap:16px;align-items:center;font-size:11px}
+.movil .lado span{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.movil .pie{position:absolute;left:12px;right:52px;bottom:14px;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.movil .pie .u{display:flex;align-items:center;gap:7px;font-weight:700;margin-bottom:6px}.movil .pie .u img{width:24px;height:24px;border-radius:50%}
+.movil .pie .c{max-height:3.6em;overflow:hidden;white-space:pre-wrap}
+.movil .ia{position:absolute;top:12px;left:12px;background:rgba(0,0,0,.5);font-size:10px;padding:3px 7px;border-radius:5px}
+.movil .yt{font-weight:700;font-size:13px;margin-bottom:4px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:10px;font-weight:600;display:none;z-index:40}
+.ttclaves{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}.ttclaves input,.ttclaves select{border:1px solid var(--linea);border-radius:9px;padding:9px 11px;font:inherit;background:#fff}
+.ttclaves input{width:260px}.ttfila{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--linea);margin-top:8px}.ttfila img{width:34px;height:34px;border-radius:50%}
+.tcuenta .crear{margin-left:0}.ttquien{display:flex;align-items:center;gap:10px;background:#faf8f4;border-radius:10px;padding:10px 12px;margin-top:4px}.ttquien img{width:32px;height:32px;border-radius:50%}
+.dentro .chk input[type=radio]{width:17px;height:17px;accent-color:var(--navy)}.chk.off{opacity:.45;cursor:not-allowed}.dentro a{color:var(--navy);font-weight:600}
+.tj.borrador{border-left-color:#b8b3a6;border-style:dashed;border-left-style:solid;background:#fbfaf7}
+.celda .pct{position:absolute;left:4px;top:3px;font-size:10px;color:#9a6b12;pointer-events:none}
+.porred{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0}.porred button{border:1px solid var(--linea);background:#fff;border-radius:20px;padding:4px 10px;font-size:12px;display:flex;gap:6px;align-items:center}
+.porred button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.pestanas{display:flex;gap:4px;border-bottom:2px solid var(--linea);margin-bottom:14px}.pest{display:flex;align-items:center;gap:8px;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:8px 16px;font-size:14px;font-weight:700;color:var(--gris,#777);cursor:pointer}.pest img{width:22px;height:22px;border-radius:50%;object-fit:cover}.pest.on{color:var(--texto);border-bottom-color:var(--oro)}
+.chip{border:1px solid var(--linea);background:#fff;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--texto)}.chip.on{background:var(--oro);border-color:var(--oro)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:6px 0 16px}
+.kpi{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:12px 14px}.kpi b{display:block;font-size:24px}.kpi span{color:var(--gris);font-size:12px}
+.tabla{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--linea);border-radius:12px;overflow:hidden}
+.tabla th{font-size:12px;color:var(--gris);text-align:right;padding:10px 8px;border-bottom:1px solid var(--linea);cursor:pointer;white-space:nowrap;user-select:none}
+.tabla th:first-child,.tabla td:first-child{text-align:left}.tabla th.on{color:var(--texto)}
+.tabla td{padding:8px;border-bottom:1px solid #f0ece3;text-align:right;font-variant-numeric:tabular-nums;vertical-align:middle}
+.tabla .pz{display:flex;gap:10px;align-items:center;max-width:420px}.tabla .pz img{width:34px;height:60px;object-fit:cover;border-radius:6px;background:#ddd;flex:none}
+.tabla .pz div{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;color:#4b5064}
+.aviso{background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:9px 12px;font-size:13px;margin-bottom:8px}
+@media (max-width:1000px){.mcuerpo{grid-template-columns:1fr}.der{display:none}}
+</style></head>
+<body>
+<div class="top">
+  <div class="logo">Metri<b>GEO</b></div>
+  <nav>
+    <button data-s="plan" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Planificación</button>
+    <button data-s="ana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analítica</button>
+    <button data-s="cuentas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Cuentas</button>
+  </nav>
+  <div class="topder"><div class="marca" id="marca"></div></div>
+</div>
+<div class="subtabs" id="subtabs">
+  <button data-v="cal" class="on">Calendario</button><button data-v="lista">Listado</button><button data-v="errores">Con errores</button>
+  <span class="reloj" id="reloj"></span>
+</div>
+<main id="m"></main>
+<div id="toast"></div>
+
+<script>
+const API = location.origin + location.pathname.replace(/\/$/, '') + '-api';
+const SUBIDA = '__URL_SUBIDA__';
+const K = new URLSearchParams(location.search).get('k') || '';
+const KS = '__CLAVE_SUBIDA__';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SVG = {
+  instagram: '<svg viewBox="0 0 24 24"><path d="M7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3zm0 2A2.5 2.5 0 0 0 5 7.5v9A2.5 2.5 0 0 0 7.5 19h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 16.5 5zM12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm5-3.2a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4z"/></svg>',
+  youtube: '<svg viewBox="0 0 24 24"><path d="M9 7.5v9l7.5-4.5z"/></svg>',
+  facebook: '<svg viewBox="0 0 24 24"><path d="M14 8h2.5V4.5H14c-2.5 0-4 1.6-4 4V11H7.5v3.5H10V21h3.5v-6.5H16l.5-3.5h-3V8.7c0-.4.2-.7.5-.7z"/></svg>',
+  linkedin: '<svg viewBox="0 0 24 24"><path d="M6.5 9H3.5v11h3zM5 3.5A1.8 1.8 0 1 0 5 7a1.8 1.8 0 0 0 0-3.5zM20.5 13.3c0-3-1.6-4.5-3.8-4.5-1.7 0-2.5 1-2.9 1.6V9h-3v11h3v-6c0-1.4.6-2.3 1.8-2.3 1.1 0 1.8.8 1.8 2.3v6h3z"/></svg>',
+};
+const ico = (red, cls = '') => `<span class="ico ${red} ${cls}">${SVG[red] || ''}</span>`;
+let D = { posts: [], cuentas: [], log: [], historial: [] }, seccion = 'plan', vista = 'cal', ed = null, lunes = inicioSemana(new Date()), busca = '';
+let A = null, aOrden = 'vistas', aRed = '', aPerfil = null, aDias = 30, horas = null, verHoras = false;
+
+async function api(accion, extra) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ k: K, accion, ...extra }) });
+  return r.json();
+}
+function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 3200); }
+async function cargar(refrescar) {
+  const pos = $('#cuerpo')?.scrollTop;
+  const j = await api('estado', refrescar ? { refrescar: true } : {}); if (j.ok) D = j;
+  const escribiendo = seccion === 'cuentas' && ['igt', 'ign', 'lik', 'lis'].includes(document.activeElement?.id);
+  pintarMarca(); if (!ed && !escribiendo && seccion !== 'ana') { pintar(); if (pos != null && $('#cuerpo')) $('#cuerpo').scrollTop = pos; }
+}
+
+// ---------- fechas ----------
+function inicioSemana(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; }
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const hhmm = (t) => new Date(t).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const mismoDia = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+const diaLargo = (t) => { const d = new Date(t); if (mismoDia(t, Date.now())) return 'Hoy'; const m = new Date(); m.setDate(m.getDate() + 1); if (mismoDia(t, m)) return 'Mañana';
+  const a = new Date(); a.setDate(a.getDate() - 1); if (mismoDia(t, a)) return 'Ayer'; return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
+const local = (t) => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+
+// ---------- qué se pinta ----------
+const cuenta = (id) => D.cuentas.find(c => c.id === id) || {};
+const nombreDest = (x) => x.red === 'youtube' ? (D.cuentas.filter(c => c.red === 'youtube').length > 1 ? 'YouTube · ' + (cuenta(x.cuenta).usuario || '') : 'YouTube') : x.red === 'linkedin' ? 'LinkedIn' : '@' + (cuenta(x.cuenta).usuario || x.cuenta);
+const RED = { instagram: 'Instagram', youtube: 'YouTube', linkedin: 'LinkedIn' };
+function estadoPost(p) {
+  if (p.borrador) return 'borrador';
+  const e = p.destinos.map(d => d.estado);
+  if (e.includes('error')) return 'error'; if (e.every(x => x === 'publicado')) return 'publicada';
+  if (e.includes('procesando') || e.includes('publicado')) return 'subiendo'; return 'programada';
+}
+const ESTADO = { borrador: 'Borrador', programada: 'Programada', subiendo: 'Publicándose…', publicada: 'Publicada', error: 'Con error', fuera: 'Publicada fuera de MetriGEO' };
+// Lo de MetriGEO + lo que ya está en Instagram (sin repetir lo que salió desde aquí)
+function elementos() {
+  const enlaces = new Set(D.posts.flatMap(p => p.destinos.map(d => d.enlace).filter(Boolean)));
+  const nuestros = D.posts.map(p => ({ tipo: 'mg', id: p.id, cuando: p.cuando, texto: p.tipo === 'historia' ? '⭕ Historia' : p.texto, estado: estadoPost(p),
+    redes: [...new Set(p.destinos.map(d => d.red))], mini: p.portada?.url || (p.video?.imagen ? p.video.url : ''), p }));
+  const fuera = (D.historial || []).filter(h => !enlaces.has(h.enlace)).map(h => ({ tipo: 'fuera', id: h.id, cuando: h.cuando, texto: h.texto,
+    estado: 'fuera', redes: [h.red], mini: h.mini, enlace: h.enlace, cuenta: h.cuenta }));
+  const q = busca.trim().toLowerCase();
+  return [...nuestros, ...fuera].filter(x => !q || String(x.texto).toLowerCase().includes(q));
+}
+
+function pintarMarca() {
+  const c = D.cuentas.find(c => c.foto) || {};
+  $('#marca').innerHTML = c.foto ? `<img src="${esc(c.foto)}"><span>${esc(c.usuario || '')}</span>` : esc(c.usuario || '');
+  $('#reloj').textContent = '🕒 ' + hhmm(Date.now());
+}
+
+function pintar() {
+  document.querySelectorAll('.top nav button').forEach(b => b.classList.toggle('on', b.dataset.s === seccion));
+  $('#subtabs').style.display = seccion === 'plan' ? '' : 'none';
+  document.querySelectorAll('#subtabs button').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
+  if (seccion === 'cuentas') return pintarCuentas();
+  if (seccion === 'ana') return pintarAnalitica();
+  if (vista === 'cal') return pintarCal();
+  pintarLista(vista === 'errores');
+}
+
+function barraHerramientas(conRango) {
+  const fin = new Date(lunes); fin.setDate(fin.getDate() + 6);
+  return `<div class="barra">
+    <div class="caja">🔍<input id="busca" placeholder="Buscar" value="${esc(busca)}"></div>
+    ${conRango ? `<button class="bt" id="hoy">Hoy</button>
+    <div class="rango"><button id="ant">‹</button><span>📅 ${lunes.getDate()} ${MES[lunes.getMonth()]} ${lunes.getFullYear()} - ${fin.getDate()} ${MES[fin.getMonth()]} ${fin.getFullYear()}</span><button id="sig">›</button></div>` : ''}
+    <button class="bt ic" id="recargar" title="Volver a leer las cuentas">⟳</button>
+    <div class="leyenda"><span><i style="background:var(--azul)"></i>Programada</span><span><i style="background:var(--ok)"></i>Publicada</span><span><i style="background:var(--mal)"></i>Error</span><span><i style="background:#b8b3a6"></i>Fuera de MetriGEO o borrador</span></div>
+    ${conRango ? `<button class="chip ${verHoras ? 'on' : ''}" id="vhoras" title="Cuándo están conectados tus seguidores de Instagram">⏱ Mejores horas</button>` : ''}
+    <button class="crear" id="crear">＋ Crear publicación</button></div>`;
+}
+function engancharBarra() {
+  $('#busca').oninput = (e) => { busca = e.target.value; const pos = e.target.selectionStart; pintar(); const b = $('#busca'); b.focus(); b.setSelectionRange(pos, pos); };
+  $('#crear').onclick = () => nueva();
+  if ($('#vhoras')) $('#vhoras').onclick = async () => { verHoras = !verHoras; if (verHoras && !horas) { toast('Leyendo tus mejores horas…'); const j = await api('horas'); horas = j.ok ? j.horas : { error: j.error }; if (horas.error) toast(horas.error); } pintar(); };
+  $('#recargar').onclick = () => { toast('Leyendo las cuentas…'); cargar(true); };
+  if ($('#hoy')) { $('#hoy').onclick = () => { lunes = inicioSemana(new Date()); pintar(); };
+    $('#ant').onclick = () => { lunes.setDate(lunes.getDate() - 7); pintar(); }; $('#sig').onclick = () => { lunes.setDate(lunes.getDate() + 7); pintar(); }; }
+}
+
+function tarjeta(x) {
+  return `<div class="tj ${x.estado}" data-tipo="${x.tipo}" data-id="${esc(x.id)}" title="${esc(ESTADO[x.estado])}">
+    <div class="f">${x.redes.map(r => ico(r)).join('')}<span class="h">${hhmm(x.cuando)}</span></div>
+    ${x.mini ? `<img class="m" src="${esc(x.mini)}" loading="lazy" onerror="this.remove()">` : ''}<div class="t">${esc(x.texto) || '<i>Sin texto</i>'}</div></div>`;
+}
+
+function pintarCal() {
+  const m = $('#m'); const els = elementos(); const ahora = Date.now();
+  const dias = [...Array(7)].map((_, i) => { const d = new Date(lunes); d.setDate(d.getDate() + i); return d; });
+  let h = barraHerramientas(true) + `<div class="cal"><div class="cab"><div></div>${dias.map(d => `<div class="${mismoDia(d, ahora) ? 'hoy' : d.getDay() % 6 === 0 ? 'finde' : ''}">${DIAS[d.getDay()]} ${d.getDate()}</div>`).join('')}</div><div class="cuerpo" id="cuerpo"><div class="rej">`;
+  for (let hora = 0; hora < 24; hora++) {
+    h += `<div class="hora">${String(hora).padStart(2, '0')}:00</div>`;
+    for (const d of dias) {
+      const ini = new Date(d); ini.setHours(hora, 0, 0, 0); const fin = ini.getTime() + 3600e3;
+      const aqui = els.filter(x => x.cuando >= ini.getTime() && x.cuando < fin).sort((a, b) => a.cuando - b.cuando);
+      const pasado = fin < ahora;
+      const pc = verHoras && horas?.media ? horas.media[(d.getDay() + 6) % 7]?.[hora] : null;
+      const fondo = pc != null ? `style="background:rgba(227,188,102,${(0.08 + pc / 100 * 0.55).toFixed(2)})"` : '';
+      h += `<div class="celda ${pasado ? 'pasado' : ''} ${mismoDia(d, ahora) ? 'colhoy' : ''}" ${fondo} data-t="${ini.getTime()}">${pc != null ? `<span class="pct">${pc}%</span>` : ''}${aqui.slice(0, 3).map(tarjeta).join('')}${aqui.length > 3 ? `<span class="nota">+${aqui.length - 3}</span>` : ''}${pasado ? '' : '<button class="mas" title="Programar a esta hora">+</button>'}</div>`;
+    }
+  }
+  if (dias.some(d => mismoDia(d, ahora))) { const n = new Date(); h += `<div class="ahora" style="top:${(n.getHours() + n.getMinutes() / 60) * 64}px"></div>`; }
+  h += `</div></div></div>`;
+  m.innerHTML = h; engancharBarra();
+  const cuerpo = $('#cuerpo'); cuerpo.scrollTop = 6 * 64;
+  cuerpo.onclick = (e) => {
+    const tj = e.target.closest('.tj'); if (tj) return abrir(tj.dataset.tipo, tj.dataset.id);
+    const mas = e.target.closest('.mas'); if (mas) nueva(Number(mas.parentElement.dataset.t));
+  };
+}
+
+function abrir(tipo, id) {
+  if (tipo === 'fuera') { const x = D.historial.find(h => h.id === id); if (x?.enlace) window.open(x.enlace, '_blank'); return; }
+  const p = D.posts.find(x => x.id === id); if (!p) return;
+  if (p.borrador || p.destinos.every(d => d.estado === 'pendiente')) return editar(id);
+  vista = 'lista'; pintar(); setTimeout(() => document.getElementById('f-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+}
+
+function pintarLista(soloErrores) {
+  let els = elementos();
+  if (soloErrores) els = els.filter(x => x.estado === 'error');
+  const borr = els.filter(x => x.estado === 'borrador').sort((a, b) => a.cuando - b.cuando);
+  const futuras = els.filter(x => x.estado === 'programada' || x.estado === 'subiendo').sort((a, b) => a.cuando - b.cuando);
+  const pasadas = els.filter(x => !futuras.includes(x) && !borr.includes(x)).sort((a, b) => b.cuando - a.cuando);
+  let h = barraHerramientas(false) + '<div class="lista">';
+  if (!els.length) h += `<div class="vacio">${soloErrores ? 'Ninguna publicación con error.' : 'Nada todavía.'}</div>`;
+  const bloque = (lista, titulo) => { if (!lista.length) return ''; let s = `<h3 style="margin:18px 0 0">${titulo}</h3>`, dia = '';
+    for (const x of lista) { const d = diaLargo(x.cuando); if (d !== dia) { s += `<div class="dia">${d}</div>`; dia = d; } s += fila(x); } return s; };
+  h += bloque(borr, 'Borradores') + bloque(futuras, 'Próximas') + bloque(pasadas, soloErrores ? 'Con error' : 'Ya publicadas') + '</div>';
+  $('#m').innerHTML = h; engancharBarra();
+}
+function fila(x) {
+  if (x.tipo === 'fuera') return `<div class="fila"><img src="${esc(x.mini)}" onerror="this.style.visibility='hidden'"><div class="hh">${hhmm(x.cuando)}</div>
+    <div><div class="tx">${esc(x.texto)}</div><span class="est">${ico('instagram')} @${esc(cuenta(x.cuenta).usuario || '')} · <a href="${esc(x.enlace)}" target="_blank">Ver</a></span><span class="est">Publicada fuera de MetriGEO</span></div><div></div></div>`;
+  const p = x.p; const errores = p.destinos.filter(d => d.estado === 'error'); const empezada = p.destinos.some(d => d.estado !== 'pendiente');
+  return `<div class="fila" id="f-${p.id}">${p.portada || p.video?.imagen ? `<img src="${esc(p.portada?.url || p.video.url)}" onerror="this.style.visibility='hidden'">` : `<video src="${esc(p.video.url)}" muted preload="metadata"></video>`}
+    <div class="hh">${hhmm(p.cuando)}</div>
+    <div><div class="tx">${p.tipo === 'historia' ? '<b>⭕ Historia de Instagram</b> · se ve 24 h' : esc(p.texto) || '<i>Sin texto</i>'}</div>
+      ${p.borrador ? '<span class="est" style="background:#ece8de">📝 Borrador: no se publica hasta que lo programes</span>' : ''}
+      ${p.destinos.map(d => `<span class="est">${ico(d.red)} ${esc(nombreDest(d))} · ${d.enlace ? `<a href="${esc(d.enlace)}" target="_blank">Ver</a>` : ({ pendiente: 'Programada', procesando: 'Subiendo…', error: 'Error', publicado: 'Publicada' })[d.estado] || d.estado}</span>`).join('')}
+      ${errores.map(d => `<div class="err">${esc(nombreDest(d))}: ${esc(d.error)}</div>`).join('')}
+      ${p.destinos.some(d => d.sinIA) ? '<div class="err">Meta no aceptó la etiqueta de IA: márcala a mano en Instagram.</div>' : ''}
+      ${p.destinos.filter(d => d.red === 'youtube' && d.privacidad && p.yt && d.privacidad !== p.yt.privacidad).map(d => `<div class="err">YouTube lo ha dejado en «${esc(d.privacidad)}».</div>`).join('')}</div>
+    <div class="acc">${!empezada ? `<button class="bt" onclick="editar('${p.id}')">Editar</button>${p.borrador ? '' : `<button class="bt" onclick="ya('${p.id}')">Publicar ya</button>`}` : ''}
+      ${errores.length ? `<button class="bt" onclick="reintentar('${p.id}')">Reintentar</button>` : ''}
+      ${p.destinos.some(d => d.estado === 'procesando') ? '' : `<button class="bt" style="color:var(--mal)" onclick="borrar(this,'${p.id}')">${empezada ? 'Quitar de la lista' : 'Borrar'}</button>`}</div></div>`;
+}
+
+function pintarCuentas() {
+  $('#m').innerHTML = `<h2 style="margin:0 0 4px">Cuentas conectadas</h2><div class="nota" style="margin-bottom:16px">Las claves se guardan en tu n8n y no vuelven a salir de ahí. YouTube usa la conexión de n8n.</div>
+    ${D.cuentas.filter(c => c.red === 'instagram' || c.red === 'youtube').map(c => `<div class="tcuenta">${c.foto ? `<img src="${esc(c.foto)}">` : ico(c.red)}
+      <div><b>${c.red === 'youtube' ? 'YouTube' : 'Instagram'} · ${c.red === 'instagram' ? '@' : ''}${esc(c.usuario)}</b><div class="sub" id="cp-${c.id}">${c.red === 'instagram' ? 'Reels' + (c.invalida ? ' · ⚠️ la clave ya no vale' : c.caduca ? ` · la clave caduca en ${Math.round((c.caduca - Date.now()) / 864e5)} días` : '') : 'Shorts'}</div></div>
+      ${c.red === 'instagram' ? `<button class="bt" onclick="comprobar('${c.id}')">Comprobar que puede publicar</button><button class="bt" style="color:var(--mal)" onclick="igQuitar(this,'${esc(c.id)}')">Desconectar</button>` : ''}</div>`).join('')}
+    ${tarjetaInstagram()}
+    <div class="tcuenta">${ico('facebook')}<div><b>Facebook</b><div class="sub">Los reels pasan solos desde Instagram con «Compartir en Facebook» activado.</div></div></div>
+    ${tarjetaLinkedIn()}
+    <h3 style="margin-top:28px">Registro</h3><div class="log">${D.log.map(l => `<div>${new Date(l.t).toLocaleString('es-ES')} · <b>${esc(l.tipo)}</b> ${esc(l.cuenta || '')} ${esc(l.detalle || '')} ${l.error ? '· ' + esc(l.error) : ''} ${l.enlace ? `· <a href="${esc(l.enlace)}" target="_blank">ver</a>` : ''}</div>`).join('') || 'Vacío.'}</div>`;
+}
+// ---------- Analítica ----------
+const fmt = (n) => n == null ? '–' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' mil' : n.toLocaleString('es-ES');
+const COLS = [['vistas', 'Vistas'], ['alcance', 'Alcance'], ['likes', 'Me gusta'], ['comentarios', 'Coment.'], ['compartidos', 'Compart.'], ['guardados', 'Guardados'], ['tiempoMedio', 'Tiempo medio'], ['er', 'Interacción']];
+async function cargarAnalitica(refrescar) {
+  $('#m').innerHTML = '<div class="vacio">Leyendo los números de cada red…</div>';
+  const j = await api('analitica', refrescar ? { refrescar: true } : {});
+  A = j.ok ? j : { piezas: [], seguidores: [], avisos: [j.error || 'No se pudo leer'] };
+  if (seccion === 'ana') pintarAnalitica();
+}
+function pintarAnalitica() {
+  if (!A) return cargarAnalitica(false);
+  // Un perfil = una marca: el @usuario de Instagram; el canal de YouTube va con el primer perfil (el principal)
+  const perfiles = [...new Set(D.cuentas.filter(c => c.red === 'instagram').map(c => (c.usuario || '').toLowerCase()).filter(Boolean))];
+  // El canal de YouTube va con el perfil cuyo @ aparece en su nombre («Mis Zapatillas» → miszapatillas); si no, con el principal
+  const limpio = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+  const perfilDe = (red, id) => { const c = D.cuentas.find(x => x.id === (red === 'youtube' ? (id || 'yt') : id)) || {};
+    if (red !== 'youtube') return (c.usuario || '').toLowerCase() || perfiles[0];
+    return perfiles.find(u => limpio(c.usuario).includes(limpio(u))) || perfiles[0]; };
+  if (!perfiles.includes(aPerfil)) aPerfil = perfiles[0] || '';
+  const redesPerfil = new Set([...A.piezas, ...A.seguidores].filter(x => perfilDe(x.red, x.cuenta) === aPerfil).map(x => x.red));
+  if (aRed && !redesPerfil.has(aRed)) aRed = '';
+  const desde = Date.now() - aDias * 86400e3;
+  const nuestros = new Set(D.posts.flatMap(p => p.destinos.map(d => d.enlace).filter(Boolean)));
+  let ps = A.piezas.filter(x => perfilDe(x.red, x.cuenta) === aPerfil && x.cuando >= desde && (!aRed || x.red === aRed)).map(x => {
+    const m = x.m || {}; const inter = (m.likes || 0) + (m.comentarios || 0) + (m.compartidos || 0) + (m.guardados || 0);
+    const base = m.alcance || m.vistas;
+    return { ...x, m: { ...m, er: base ? Math.round(inter / base * 1000) / 10 : null }, mg: nuestros.has(x.enlace) };
+  });
+  ps.sort((a, b) => (b.m[aOrden] ?? -1) - (a.m[aOrden] ?? -1));
+  const suma = (k) => ps.reduce((t, x) => t + (x.m[k] || 0), 0);
+  const vistas = suma('vistas'), inter = suma('likes') + suma('comentarios') + suma('compartidos') + suma('guardados');
+  const seg = A.seguidores.filter(s => perfilDe(s.red, s.cuenta) === aPerfil && (!aRed || s.red === aRed));
+  const avisos = A.avisos.filter(a => !perfiles.some(u => u !== aPerfil && a.includes('@' + u + ':')));
+  const hay = (k) => ps.some(x => x.m[k] != null);
+  const cols = COLS.filter(([k]) => hay(k));
+  $('#m').innerHTML = `${perfiles.length > 1 ? `<div class="pestanas">${perfiles.map(u => { const c = D.cuentas.find(x => (x.usuario || '').toLowerCase() === u && x.foto) || {}; return `<button class="pest ${aPerfil === u ? 'on' : ''}" data-perfil="${esc(u)}">${c.foto ? `<img src="${esc(c.foto)}">` : ''}@${esc(u)}</button>`; }).join('')}</div>` : ''}
+    <div class="barra">
+      ${[['', 'Todas'], ['instagram', 'Instagram'], ['youtube', 'YouTube']].filter(([r]) => !r || redesPerfil.has(r)).map(([r, t]) => `<button class="chip ${aRed === r ? 'on' : ''}" data-red="${r}">${r ? ico(r) + ' ' : ''}${t}</button>`).join('')}
+      <span style="width:14px"></span>
+      ${[[7, '7 días'], [30, '30 días'], [90, '90 días']].map(([d, t]) => `<button class="chip ${aDias === d ? 'on' : ''}" data-dias="${d}">${t}</button>`).join('')}
+      <button class="bt ic" id="arec" title="Volver a pedir los números" style="margin-left:auto">⟳ Actualizar</button></div>
+    ${avisos.map(a => `<div class="aviso">${esc(a)}</div>`).join('')}
+    <div class="kpis">
+      ${seg.map(s => `<div class="kpi"><b>${fmt(s.seguidores)}</b><span>${ico(s.red)} Seguidores en ${RED[s.red]}</span></div>`).join('')}
+      <div class="kpi"><b>${ps.length}</b><span>Piezas publicadas en ${aDias} días</span></div>
+      <div class="kpi"><b>${fmt(vistas)}</b><span>Vistas</span></div>
+      <div class="kpi"><b>${fmt(ps.length ? Math.round(vistas / ps.length) : null)}</b><span>Vistas de media por pieza</span></div>
+      <div class="kpi"><b>${fmt(inter)}</b><span>Interacciones (me gusta, comentarios, compartidos, guardados)</span></div>
+    </div>
+    ${ps.length ? `<table class="tabla"><thead><tr><th>Pieza</th><th data-o="cuando" class="${aOrden === 'cuando' ? 'on' : ''}">Fecha</th>${cols.map(([k, t]) => `<th data-o="${k}" class="${aOrden === k ? 'on' : ''}">${t}${aOrden === k ? ' ▾' : ''}</th>`).join('')}</tr></thead><tbody>
+      ${ps.map(x => `<tr><td><a class="pz" href="${esc(x.enlace)}" target="_blank" style="color:inherit;text-decoration:none">${x.mini ? `<img src="${esc(x.mini)}" loading="lazy" onerror="this.style.visibility='hidden'">` : ''}<span>${ico(x.red)}</span><div>${esc(x.texto) || '<i>Sin texto</i>'}${x.mg ? ' <b style="color:var(--oro)">· MetriGEO</b>' : ''}</div></a></td>
+        <td style="white-space:nowrap">${new Date(x.cuando).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</td>
+        ${cols.map(([k]) => `<td>${x.m[k] == null ? '–' : k === 'er' ? x.m[k].toLocaleString('es-ES') + ' %' : k === 'tiempoMedio' ? x.m[k].toLocaleString('es-ES') + ' s' : fmt(x.m[k])}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>` : '<div class="vacio">No hay piezas en este periodo.</div>'}
+    <div class="nota" style="margin-top:10px">Interacción = (me gusta + comentarios + compartidos + guardados) / alcance (o vistas si no hay alcance). Los números se piden a cada red como mucho una vez por hora; YouTube, cada 30 min.</div>`;
+  document.querySelectorAll('[data-perfil]').forEach(b => b.onclick = () => { aPerfil = b.dataset.perfil; aRed = ''; pintarAnalitica(); });
+  document.querySelectorAll('[data-red]').forEach(b => b.onclick = () => { aRed = b.dataset.red; pintarAnalitica(); });
+  document.querySelectorAll('[data-dias]').forEach(b => b.onclick = () => { aDias = Number(b.dataset.dias); pintarAnalitica(); });
+  document.querySelectorAll('.tabla th[data-o]').forEach(b => b.onclick = () => { aOrden = b.dataset.o; pintarAnalitica(); });
+  $('#arec').onclick = () => cargarAnalitica(true);
+}
+// ---------- Instagram en «Cuentas» ----------
+function tarjetaInstagram() {
+  return `<div class="tcuenta" style="align-items:flex-start">${ico('instagram')}<div style="flex:1"><b>Añadir una cuenta de Instagram o cambiar su clave</b>
+    <div class="sub">En Meta for Developers → tu app → Instagram → «Generar token» en la fila de tu cuenta. Copia la clave y pégala aquí. El número es el que sale debajo del nombre.</div>
+    <div class="ttclaves"><input id="ign" placeholder="Número de la cuenta (opcional)" autocomplete="off">
+      <input id="igt" type="password" placeholder="Clave de la cuenta" autocomplete="new-password">
+      <button class="bt" onclick="igGuardar()">Conectar</button></div></div></div>`;
+}
+async function igGuardar() { const t = $('#igt').value.trim(); if (!t) return toast('Pega la clave primero');
+  const j = await api('igClave', { t, ig: $('#ign').value }); if (!j.ok) return toast(j.error);
+  $('#igt').value = ''; $('#ign').value = ''; document.activeElement?.blur(); toast('Conectada: @' + j.cuenta.usuario); cargar(true); }
+async function igQuitar(b, id) { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+  const j = await api('igQuitar', { cuenta: id }); j.ok ? (toast('Cuenta desconectada'), cargar()) : toast(j.error); }
+// ---------- LinkedIn en «Cuentas» ----------
+function tarjetaLinkedIn() {
+  const l = D.li || {}; const cs = D.cuentas.filter(c => c.red === 'linkedin');
+  const dias = (t) => Math.round((t - Date.now()) / 86400e3);
+  return `<div class="tcuenta" style="align-items:flex-start">${ico('linkedin')}<div style="flex:1"><b>LinkedIn</b>
+    <div class="sub">Tu perfil personal · app de LinkedIn Developers · ${l.secreto ? 'claves guardadas' : 'pega el Client ID y el Client Secret de la app'}</div>
+    <div class="ttclaves"><input id="lik" placeholder="Client ID" value="${esc(l.clave || '')}" autocomplete="off">
+      <input id="lis" type="password" placeholder="${l.secreto ? 'Client Secret (ya guardado)' : 'Client Secret'}" autocomplete="new-password">
+      <button class="bt" onclick="liGuardarApp()">Guardar claves</button></div>
+    ${cs.map(c => `<div class="ttfila">${c.foto ? `<img src="${esc(c.foto)}">` : ico('linkedin')}<div><b>${esc(c.nombre || c.usuario)}</b>
+      <div class="sub">${c.caduca ? (dias(c.caduca) > 0 ? `La conexión caduca en ${dias(c.caduca)} días` : 'La conexión ha caducado: vuelve a conectar') : 'Conectado'}</div></div>
+      <button class="bt" style="margin-left:auto;color:var(--mal)" onclick="liQuitar(this,'${esc(c.id)}')">Desconectar</button></div>`).join('')}
+    <button class="crear" style="margin-top:12px" onclick="liConectar()" ${l.secreto ? '' : 'disabled title="Guarda antes las claves"'}>${cs.length ? '↻ Volver a conectar LinkedIn' : '＋ Conectar LinkedIn'}</button></div></div>`;
+}
+async function liGuardarApp() {
+  const j = await api('liApp', { clave: $('#lik').value, secreto: $('#lis').value });
+  $('#lis').value = ''; j.ok ? (toast('Claves de LinkedIn guardadas'), cargar()) : toast(j.error);
+}
+async function liConectar() {
+  const j = await api('liConectar'); if (!j.ok) return toast(j.error);
+  const w = window.open(j.url, '_blank'); if (!w) location.href = j.url;
+}
+async function liQuitar(b, id) { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+  const j = await api('liQuitar', { cuenta: id }); j.ok ? (toast('LinkedIn desconectado'), cargar()) : toast(j.error); }
+async function comprobar(id) {
+  const e = $('#cp-' + id); e.textContent = 'Comprobando…';
+  const j = await api('comprobar', { cuenta: id });
+  e.innerHTML = j.ok ? `<span style="color:var(--ok)">✓ Puede publicar</span> · hoy lleva ${j.cupo?.quota_usage ?? 0} de ${j.cupo?.config?.quota_total ?? 50}` : `<span style="color:var(--mal)">✗ ${esc(j.error)}</span>`;
+}
+async function ya(id) { if ((await api('ya', { id })).ok) { toast('Sale en la próxima vuelta (máx. 2 min)'); cargar(); } }
+async function reintentar(id) { if ((await api('reintentar', { id })).ok) { toast('Se vuelve a intentar'); cargar(); } }
+async function borrar(b, id) { if (b.dataset.seguro !== '1') { b.dataset.seguro = '1'; b.textContent = '¿Seguro?'; return; }
+  const j = await api('borrar', { id }); j.ok ? (toast('Hecho'), cargar()) : toast(j.error); }
+
+// ---------- ventana «Nueva publicación» ----------
+function nueva(t) {
+  let cuando = t;
+  if (!cuando || cuando < Date.now()) { const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(7, 0, 0, 0); cuando = d.getTime(); }
+  const ig = D.cuentas.find(c => c.red === 'instagram');
+  ed = { tipo: 'reel', video: null, portada: null, texto: '', comentario: '', cuando, ia: true, feed: true, yt: { titulo: '', privacidad: 'public' },
+    destinos: ig ? [{ red: 'instagram', cuenta: ig.id }] : [], vred: 'instagram', textos: {}, porRed: false, tab: '' };
+  pintarEditor();
+}
+function editar(id) { ed = JSON.parse(JSON.stringify(D.posts.find(p => p.id === id))); ed.tipo = ed.tipo || 'reel'; ed.yt = ed.yt || { titulo: '', privacidad: 'public' };
+  ed.vred = ed.destinos[0]?.red || 'instagram';
+  ed.textos = ed.textos || {}; ed.porRed = Object.keys(ed.textos).length > 0; ed.tab = ''; pintarEditor(); }
+const textoDe = (red) => (ed.porRed && ed.textos[red] && ed.textos[red].trim()) ? ed.textos[red] : ed.texto;
+const marcada = (id) => ed.destinos.some(d => d.cuenta === id);
+const conRed = (r) => ed.destinos.some(d => d.red === r);
+function cerrar() { ed = null; document.querySelector('.velo')?.remove(); pintar(); }
+
+function pintarEditor() {
+  document.querySelector('.velo')?.remove();
+  const v = document.createElement('div'); v.className = 'velo';
+  v.innerHTML = `<div class="modal">
+    <div class="mcab"><h2>${ed.id ? 'Editar publicación' : 'Nueva publicación'}</h2><button class="x" id="cerrar" title="Cerrar">×</button></div>
+    <div class="mcuerpo"><div class="izq">
+      <div class="porred tipo"><button data-tipo="reel" class="${his() ? '' : 'on'}">🎬 Reel</button><button data-tipo="historia" class="${his() ? 'on' : ''}">⭕ Historia</button>
+        ${his() ? '<span class="nota" style="margin:0">Solo Instagram · vídeo de 3 a 60 s o foto · se ve 24 h · sin texto</span>' : ''}</div>
+      <div class="redes" id="redes">
+        ${D.cuentas.map(c => his() && c.red !== 'instagram' ? `<button class="rd no" title="Las historias solo salen en Instagram">${ico(c.red, 'solo')}</button>` : `<button class="rd ${marcada(c.id) ? 'on' : ''}" data-c="${c.id}" data-r="${c.red}" title="${RED[c.red]} · ${c.red === 'youtube' ? '' : '@'}${esc(c.usuario)}">
+          ${c.foto ? `<img src="${esc(c.foto)}">${ico(c.red)}` : ico(c.red, 'solo')}</button>`).join('')}
+        <button class="rd no" title="Facebook: sale solo desde Instagram">${ico('facebook', 'solo')}</button>
+        ${D.cuentas.some(c => c.red === 'linkedin') ? '' : `<button class="rd no" title="LinkedIn: conéctalo en Cuentas">${ico('linkedin', 'solo')}</button>`}
+      </div>
+      <div class="editor">
+        <div class="porred" ${his() ? 'style="display:none"' : ''}><button id="porred" class="${ed.porRed ? 'on' : ''}" title="Escribir un texto distinto para cada red">✏️ Editar por red social</button>
+          ${ed.porRed ? `<button data-tab="" class="${ed.tab ? '' : 'on'}">Texto general</button>${[...new Set(ed.destinos.map(d => d.red))].map(r => `<button data-tab="${r}" class="${ed.tab === r ? 'on' : ''}">${ico(r)} ${RED[r]}${ed.textos[r] && ed.textos[r].trim() ? ' ✓' : ''}</button>`).join('')}` : ''}</div>
+        <textarea id="tx" ${his() ? 'hidden' : ''} maxlength="${ed.tab === 'youtube' ? 5000 : ed.tab === 'linkedin' ? 3000 : 2200}" placeholder="${ed.tab ? `Texto solo para ${RED[ed.tab]}. Si lo dejas vacío, se usa el texto general.` : 'Escribe el texto de la publicación, con sus hashtags…'}">${esc(ed.tab ? (ed.textos[ed.tab] ?? '') : ed.texto)}</textarea>
+        <div class="medios">
+          ${ed.video ? `<div class="medio">${ed.video.imagen ? `<img src="${esc(ed.video.url)}">` : `<video src="${esc(ed.video.url)}" muted preload="metadata"></video>`}<span class="et">${ed.video.imagen ? 'Foto' : 'Vídeo'}${ed.video.tam ? ' · ' + (ed.video.tam / 1048576).toFixed(1) + ' MB' : ''}</span><button class="q" id="qv" title="Quitar">×</button></div>`
+            : his() ? `<div class="subir" id="zv">⭕<b>Subir vídeo o foto</b>vertical 9:16<br>o arrástralo aquí</div>` : `<div class="subir" id="zv">🎬<b>Subir vídeo</b>MP4 vertical<br>o arrástralo aquí</div>`}
+          ${his() ? '' : ed.portada ? `<div class="medio"><img src="${esc(ed.portada.url)}"><span class="et">Portada</span><button class="q" id="qp" title="Quitar">×</button></div>`
+            : `<div class="subir" id="zp">🖼️<b>Portada</b>opcional</div>`}
+        </div>
+        <div class="prog" id="bv" hidden><i></i></div>
+        <div class="barra2"><span class="n" id="cx"></span></div>
+        <input type="file" id="fv" accept="${his() ? 'video/mp4,video/quicktime,image/jpeg,image/png' : 'video/mp4,video/quicktime'}" hidden><input type="file" id="fp" accept="image/jpeg,image/png" hidden>
+      </div>
+      <details class="cfg" open><summary>⚙️ Configuración global</summary><div class="dentro">
+        <label class="chk"><input type="checkbox" id="ia" ${ed.ia ? 'checked' : ''}> Contenido hecho con IA (etiqueta en Instagram y «contenido sintético» en YouTube)</label></div></details>
+      <details class="cfg" ${conRed('instagram') && !his() ? '' : 'hidden'}><summary>${ico('instagram')} Configuración de Instagram</summary><div class="dentro">
+        <label class="chk"><input type="checkbox" id="feed" ${ed.feed ? 'checked' : ''}> Mostrar el reel también en el perfil (cuadrícula)</label>
+        <label class="l">Primer comentario (opcional)</label><textarea id="co" maxlength="2200" placeholder="Se publica como comentario tuyo justo después">${esc(ed.comentario)}</textarea></div></details>
+      <details class="cfg" ${conRed('youtube') ? 'open' : 'hidden'}><summary>${ico('youtube')} Configuración de YouTube</summary><div class="dentro">
+        <label class="l">Título del Short (obligatorio, máx. 100)</label><input type="text" id="ytt" maxlength="100" value="${esc(ed.yt.titulo)}">
+        <label class="l">Visibilidad</label><select id="ytp">${[['public', 'Público'], ['unlisted', 'Oculto (solo con enlace)'], ['private', 'Privado']].map(([a, b]) => `<option value="${a}" ${ed.yt.privacidad === a ? 'selected' : ''}>${b}</option>`).join('')}</select>
+        <div class="nota">El texto de arriba va como descripción. No es contenido para niños.</div></div></details>
+    </div>
+    <div class="der">
+      <div class="vtabs"><button class="on">👁 Vista previa</button></div>
+      <div class="vred" id="vred">${[...new Set(ed.destinos.map(d => d.red))].map(r => `<button data-r="${r}" class="${ed.vred === r ? 'on' : ''}">${ico(r)}</button>`).join('')}</div>
+      <div id="previa"></div>
+    </div></div>
+    <div class="mpie"><button class="bt" id="cancelar">Cancelar</button>
+      <div class="fecha">📅<input type="datetime-local" id="cu" value="${local(ed.cuando)}"></div>
+      <div class="split"><button class="principal" id="guardar">Programar</button><button class="flecha" id="flecha" title="Más opciones">▾</button></div>
+    </div></div>`;
+  document.body.appendChild(v);
+
+  const previa = () => {
+    recoger(); const red = conRed(ed.vred) ? ed.vred : (ed.destinos[0]?.red || 'instagram');
+    const c = cuenta(ed.destinos.find(d => d.red === red)?.cuenta) || {};
+    if (his()) {   // vista de historia: barra de progreso arriba, la cuenta y nada de texto
+      const ci = cuenta(ed.destinos.find(d => d.red === 'instagram')?.cuenta) || {};
+      $('#previa').innerHTML = `<div class="movil">${ed.video ? (ed.video.imagen ? `<img src="${esc(ed.video.url)}" style="width:100%;height:100%;object-fit:cover">` : `<video src="${esc(ed.video.url)}" muted loop playsinline autoplay></video>`) : '<div class="vacioV">Historia sin vídeo ni foto</div>'}
+        <div style="position:absolute;top:8px;left:8px;right:8px;height:3px;background:rgba(255,255,255,.45);border-radius:2px"><i style="display:block;width:35%;height:100%;background:#fff;border-radius:2px"></i></div>
+        <div class="u" style="position:absolute;top:18px;left:10px;color:#fff;display:flex;gap:6px;align-items:center;font-size:12px">${ci.foto ? `<img src="${esc(ci.foto)}" style="width:22px;height:22px;border-radius:50%">` : ico('instagram')} ${esc(ci.usuario || '')}</div>
+        ${ed.ia ? '<span class="ia" style="top:auto;bottom:14px">Información de IA</span>' : ''}</div>`;
+      return;
+    }
+    $('#previa').innerHTML = `<div class="movil">${ed.video ? `<video src="${esc(ed.video.url)}" ${ed.portada ? `poster="${esc(ed.portada.url)}"` : ''} muted loop playsinline autoplay></video>` : '<div class="vacioV">Vídeo no disponible</div>'}
+      ${ed.ia ? `<span class="ia">${red === 'youtube' ? 'Contenido alterado o sintético' : 'Información de IA'}</span>` : ''}
+      <div class="lado"><span>♥</span><span>💬</span><span>➤</span></div>
+      <div class="pie">${red === 'youtube' && ed.yt.titulo ? `<div class="yt">${esc(ed.yt.titulo)}</div>` : ''}<div class="u">${c.foto ? `<img src="${esc(c.foto)}">` : ico(red)} ${esc(c.usuario || '')}</div><div class="c">${red === 'youtube' ? '' : esc(textoDe(red))}</div></div></div>`;
+    const tv = $('#tx').value; $('#cx').textContent = `${(tv.match(/#/g) || []).length} / 30 #   ·   ${tv.length} / ${ed.tab === 'youtube' ? 5000 : 2200}`;
+  };
+  $('#tx').oninput = previa; $('#ytt').oninput = previa; $('#ia').onchange = previa;
+  const mv = document.querySelector('.medio video'); if (mv) mv.onloadedmetadata = () => { if (ed?.video) { ed.video.dur = mv.duration; } };
+  document.querySelectorAll('#redes .rd[data-c]').forEach(el => el.onclick = () => {
+    const id = el.dataset.c; recoger();
+    ed.destinos = marcada(id) ? ed.destinos.filter(d => d.cuenta !== id) : [...ed.destinos, { red: el.dataset.r, cuenta: id }];
+    if (marcada(id)) ed.vred = el.dataset.r;
+    pintarEditor();
+  });
+  document.querySelectorAll('#vred button').forEach(b => b.onclick = () => { ed.vred = b.dataset.r; document.querySelectorAll('#vred button').forEach(x => x.classList.toggle('on', x === b)); previa(); });
+  const zv = $('#zv'); if (zv) { zv.onclick = () => $('#fv').click(); zv.ondragover = (e) => e.preventDefault(); zv.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) subirVideo(e.dataTransfer.files[0]); }; }
+  const zp = $('#zp'); if (zp) zp.onclick = () => $('#fp').click();
+  if ($('#qv')) $('#qv').onclick = () => { recoger(); ed.video = null; pintarEditor(); };
+  if ($('#qp')) $('#qp').onclick = () => { recoger(); ed.portada = null; pintarEditor(); };
+  $('#fv').onchange = (e) => e.target.files[0] && subirVideo(e.target.files[0]);
+  $('#fp').onchange = (e) => { if (!e.target.files[0]) return; recoger(); subir(e.target.files[0], null).then(j => { ed.portada = { url: j.url }; pintarEditor(); }).catch(() => {}); };
+  $('#cerrar').onclick = cerrar; $('#cancelar').onclick = cerrar;
+  document.querySelectorAll('.tipo [data-tipo]').forEach(b => b.onclick = () => { recoger(); if (ed.tipo === b.dataset.tipo) return;
+    ed.tipo = b.dataset.tipo;
+    if (his()) { ed.destinos = ed.destinos.filter(d => d.red === 'instagram'); ed.vred = 'instagram';
+      if (!ed.destinos.length) { const ig = D.cuentas.find(c => c.red === 'instagram'); if (ig) ed.destinos = [{ red: 'instagram', cuenta: ig.id }]; } }
+    else if (ed.video?.imagen) ed.video = null;   // un reel no puede ser una foto
+    pintarEditor(); });
+  $('#guardar').onclick = () => guardar(false);
+  $('#porred').onclick = () => { recoger(); ed.porRed = !ed.porRed; ed.tab = ''; pintarEditor(); };
+  document.querySelectorAll('.porred [data-tab]').forEach(b => b.onclick = () => { recoger(); ed.tab = b.dataset.tab;
+    if (ed.tab && !(ed.textos[ed.tab] || '').trim()) ed.textos[ed.tab] = ed.texto; pintarEditor(); $('#tx').focus(); });
+  $('#flecha').onclick = (e) => { e.stopPropagation(); const s = $('.split'); if (s.querySelector('.menu')) return s.querySelector('.menu').remove();
+    const mn = document.createElement('div'); mn.className = 'menu'; mn.innerHTML = '<button id="borrB">📝 Guardar como borrador</button><button id="ahoraB">🚀 Publicar ahora</button>'; s.appendChild(mn);
+    $('#ahoraB').onclick = () => guardar(true); $('#borrB').onclick = () => guardar('borrador'); };
+  previa();
+}
+function recoger() {
+  if (!$('#tx')) return;
+  if (ed.tab) ed.textos[ed.tab] = $('#tx').value; else ed.texto = $('#tx').value;
+  ed.comentario = $('#co').value; ed.ia = $('#ia').checked; ed.feed = $('#feed').checked;
+  ed.yt = { titulo: $('#ytt').value, privacidad: $('#ytp').value };
+  const v = $('#cu').value; if (v) ed.cuando = new Date(v).getTime();
+}
+function subir(file, barra) {
+  return new Promise((ok, mal) => {
+    const fd = new FormData(); fd.append('k', KS); fd.append('archivo', file);
+    const x = new XMLHttpRequest(); x.open('POST', SUBIDA);
+    if (barra) x.upload.onprogress = (e) => { barra.querySelector('i').style.width = (e.loaded / e.total * 100) + '%'; };
+    x.onload = () => { try { const j = JSON.parse(x.responseText); j.ok ? ok(j) : (toast('No se pudo subir: ' + j.error), mal(j)); } catch (e) { toast('No se pudo subir'); mal(e); } };
+    x.onerror = () => { toast('Error de conexión al subir'); mal(); };
+    x.send(fd);
+  });
+}
+const his = () => ed?.tipo === 'historia';
+// Instagram solo acepta JPEG en historias: un PNG se pasa a JPEG en el navegador antes de subirlo
+function aJpeg(f) {
+  return new Promise((ok, mal) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0);
+    c.toBlob(b => b ? ok(new File([b], f.name.replace(/\.png$/i, '.jpg'), { type: 'image/jpeg' })) : mal(), 'image/jpeg', 0.92); URL.revokeObjectURL(im.src); };
+    im.onerror = mal; im.src = URL.createObjectURL(f); });
+}
+async function subirVideo(f) {
+  if (/^image\//.test(f.type)) {
+    if (!his()) return toast('Un reel tiene que ser un vídeo');
+    if (f.type === 'image/png') { try { f = await aJpeg(f); } catch (e) { return toast('No se pudo convertir el PNG a JPEG'); } }
+    if (f.size > 8 * 1048576) return toast('La foto pasa de 8 MB, el máximo de Instagram');
+    recoger(); const b = $('#bv'); b.hidden = false; $('#zv').innerHTML = '⏳<b>Subiendo…</b>' + esc(f.name);
+    try { const j = await subir(f, b); ed.video = { url: j.url, nombre: f.name, tam: j.tam, imagen: true }; } catch (e) {}
+    return pintarEditor();
+  }
+  if (f.size > (his() ? 100 : 300) * 1048576) return toast(his() ? 'Una historia en vídeo no puede pasar de 100 MB' : 'El vídeo pasa de 300 MB');
+  recoger(); const b = $('#bv'); b.hidden = false; $('#zv').innerHTML = '⏳<b>Subiendo…</b>' + esc(f.name);
+  try { const j = await subir(f, b); ed.video = { url: j.url, nombre: f.name, tam: j.tam }; } catch (e) {}
+  pintarEditor();
+}
+async function guardar(ahora) {
+  recoger();
+  if (!ed.video) return toast(his() ? 'Falta el vídeo o la foto de la historia' : 'Falta el vídeo');
+  const borrador = ahora === 'borrador'; if (borrador) ahora = false;
+  if (borrador) return enviarPost(true, false);
+  if (his() && !ed.video.imagen && ed.video.dur && (ed.video.dur < 3 || ed.video.dur > 60)) return toast(`La historia dura ${Math.round(ed.video.dur)} s: Instagram admite de 3 a 60 s`);
+  if (!ed.destinos.length) return toast('Elige al menos una cuenta arriba');
+  if (conRed('youtube') && !ed.yt.titulo.trim()) return toast('Falta el título de YouTube');
+  if (ahora) ed.cuando = Date.now();
+  else if (ed.cuando < Date.now() - 60e3) return toast('Esa hora ya ha pasado: elige otra o «Publicar ahora»');
+  return enviarPost(false, ahora);
+}
+async function enviarPost(borrador, ahora) {
+  const b = $('#guardar'); b.disabled = true; b.textContent = 'Guardando…';
+  const { vred, tab, porRed, ...post } = ed;
+  post.borrador = borrador; post.textos = porRed ? Object.fromEntries(Object.entries(ed.textos).filter(([r, t]) => t && t.trim() && t !== ed.texto && conRed(r))) : null;
+  const j = await api('guardar', { post });
+  if (!j.ok) { b.disabled = false; b.textContent = 'Programar'; return toast(j.error); }
+  toast(borrador ? 'Borrador guardado: no se publica hasta que lo programes' : ahora ? 'Sale en los próximos 2 minutos' : `Programada: ${diaLargo(j.post.cuando).toLowerCase()} a las ${hhmm(j.post.cuando)}`);
+  lunes = inicioSemana(new Date(j.post.cuando)); cerrar(); cargar();
+}
+
+document.querySelectorAll('.top nav button').forEach(b => b.onclick = () => { seccion = b.dataset.s; pintar(); });
+document.querySelectorAll('#subtabs button').forEach(b => b.onclick = () => { vista = b.dataset.v; pintar(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ed) cerrar(); });
+document.addEventListener('click', (e) => { if (!e.target.closest('.split')) document.querySelector('.menu')?.remove(); });
+// No se recarga sola mientras se está escribiendo algo en Cuentas (borraría las claves a medio pegar)
+const escribiendo = () => seccion === 'cuentas' && [...document.querySelectorAll('#m input')].some(i => i.value !== i.defaultValue || i === document.activeElement);
+pintar(); cargar(); setInterval(() => { if (!ed && !escribiendo()) cargar(); }, 30000);
+</script>
+</body></html>
